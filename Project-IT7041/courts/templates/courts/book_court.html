@@ -1,0 +1,199 @@
+{% extends 'courts/base.html' %}
+{% block content %}
+<style>
+    .court-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .court-option .glass-card { cursor: pointer; }
+    .court-option input:checked + .glass-card {
+        border-color: var(--lime);
+        background: rgba(212, 247, 62, 0.08);
+        box-shadow: 0 0 0 2px rgba(212, 247, 62, 0.35);
+    }
+    .slot-chip { border: 1px solid var(--glass-border); color: #fff; background: rgba(255,255,255,0.05); border-radius: 50px; font-size: 0.8rem; }
+    .slot-chip:hover { border-color: var(--lime); }
+    .slot-chip.active { background: var(--lime); color: #0a0f18; font-weight: 700; }
+    .slot-chip:disabled { opacity: 0.35; text-decoration: line-through; }
+    .court-option input:focus-visible + .glass-card { outline: 2px solid #fff; }
+</style>
+
+<span class="text-lime text-uppercase fw-bold" style="font-size: 0.75rem; letter-spacing: 1px;">Reservation</span>
+<h2 class="fw-bold text-white mb-4">Book a Court</h2>
+
+<form method="post" novalidate id="booking-form">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <!-- Step 1: choose court -->
+    <h5 class="text-white mb-3">1. Choose your court</h5>
+    {% if form.court.errors %}
+        {% for error in form.court.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+    {% endif %}
+    <div class="row g-3 mb-4">
+        {% for court in courts %}
+        <div class="col-md-4">
+            <label class="court-option position-relative d-block h-100">
+                <input type="radio" name="court" value="{{ court.id }}"
+                       data-rate="{{ court.hourly_rate }}"
+                       data-slots="{{ court.available_slots }}"
+                       data-name="{{ court.court_name }}"
+                       {% if selected_court_id == court.id|stringformat:"s" %}checked{% endif %}>
+                <div class="glass-card h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge rounded-pill px-3 py-2" style="background: rgba(212,247,62,0.15); color: #d4f73e; border: 1px solid rgba(212,247,62,0.3);">{{ court.sport_type }}</span>
+                        <span class="text-lime fw-bold fs-5">{{ court.hourly_rate }} BHD<small class="text-slate fs-6 fw-normal"> / hour</small></span>
+                    </div>
+                    <h5 class="fw-bold text-white mb-1">{{ court.court_name }}</h5>
+                    <p class="text-slate small mb-2">📍 {{ court.location }}</p>
+                    <p class="text-slate small mb-2"><strong class="text-white">Amenities:</strong> {{ court.amenities }}</p>
+                    <p class="small text-white fw-semibold mb-2">Available times:</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for slot in court.slot_list %}
+                        <button type="button" class="btn btn-sm slot-chip" data-court="{{ court.id }}" data-slot="{{ slot }}">{{ slot }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </label>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="glass-card p-4 text-center text-slate">No courts are available right now.</div></div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-4">
+        <!-- Step 2: date, time, details -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="text-white mb-3">2. Pick date and time</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.booking_date.id_for_label }}" class="form-label fw-semibold">Date</label>
+                            <input type="date" name="booking_date" id="{{ form.booking_date.id_for_label }}" class="form-control"
+                                   min="{{ today }}" value="{{ form.booking_date.value|default_if_none:'' }}">
+                            {% for error in form.booking_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.time_slot.id_for_label }}" class="form-label fw-semibold">Time slot</label>
+                            <select name="time_slot" id="{{ form.time_slot.id_for_label }}" class="form-select"
+                                    data-selected="{{ form.time_slot.value|default_if_none:'' }}">
+                                <option value="">Select a court first</option>
+                            </select>
+                            {% for error in form.time_slot.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+
+                    <h5 class="text-white mt-4 mb-3">3. Your details</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.player_name.id_for_label }}" class="form-label fw-semibold">Full name</label>
+                            {{ form.player_name }}
+                            {% for error in form.player_name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.player_phone.id_for_label }}" class="form-label fw-semibold">Phone</label>
+                            {{ form.player_phone }}
+                            {% for error in form.player_phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Price summary -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="text-white mb-3">Booking summary</h5>
+                    <div class="d-flex justify-content-between mb-2"><span class="text-slate">Court</span><span id="sum-court" class="text-white fw-semibold">—</span></div>
+                    <div class="d-flex justify-content-between mb-2"><span class="text-slate">Date</span><span id="sum-date" class="text-white fw-semibold">—</span></div>
+                    <div class="d-flex justify-content-between mb-2"><span class="text-slate">Time</span><span id="sum-time" class="text-white fw-semibold">—</span></div>
+                    <div class="d-flex justify-content-between mb-2"><span class="text-slate">Rate</span><span id="sum-rate" class="text-white fw-semibold">—</span></div>
+                    <hr class="border-secondary">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-white fw-bold">Total price</span>
+                        <span id="sum-total" class="text-lime fw-bold fs-4">—</span>
+                    </div>
+                    <button type="submit" class="btn btn-lime w-100">Submit Booking Request</button>
+                    <p class="text-slate small mt-3 mb-0">Your request stays <strong>Pending</strong> until an administrator approves it.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{{ booked|json_script:"booked-data" }}
+<script>
+(function () {
+    var booked = JSON.parse(document.getElementById('booked-data').textContent);
+    var form = document.getElementById('booking-form');
+    var radios = form.querySelectorAll('input[name="court"]');
+    var dateInput = form.querySelector('input[name="booking_date"]');
+    var slotSelect = form.querySelector('select[name="time_slot"]');
+    var preselect = slotSelect.getAttribute('data-selected');
+
+    function current() { return form.querySelector('input[name="court"]:checked'); }
+
+    function hours(slot) {
+        var m = slot.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+        if (!m) return 1;
+        var h = ((+m[3]) * 60 + (+m[4]) - (+m[1]) * 60 - (+m[2])) / 60;
+        return h > 0 ? h : 1;
+    }
+
+    function fillSlots() {
+        var c = current();
+        var keep = slotSelect.value || preselect;
+        slotSelect.innerHTML = '';
+        if (!c) { slotSelect.add(new Option('Select a court first', '')); return; }
+        slotSelect.add(new Option('Select a time slot', ''));
+        var taken = ((booked[c.value] || {})[dateInput.value]) || [];
+        c.getAttribute('data-slots').split(',').forEach(function (s) {
+            s = s.trim(); if (!s) return;
+            var isTaken = taken.indexOf(s) !== -1;
+            var o = new Option(isTaken ? s + ' (booked)' : s, s);
+            o.disabled = isTaken;
+            if (s === keep && !isTaken) o.selected = true;
+            slotSelect.add(o);
+        });
+    }
+
+    var chips = form.querySelectorAll('.slot-chip');
+    function markChips() {
+        var c = current();
+        chips.forEach(function (ch) {
+            var taken = ((booked[ch.dataset.court] || {})[dateInput.value]) || [];
+            ch.disabled = taken.indexOf(ch.dataset.slot) !== -1;
+            ch.classList.toggle('active', !!c && c.value === ch.dataset.court && slotSelect.value === ch.dataset.slot);
+        });
+    }
+    chips.forEach(function (ch) {
+        ch.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            var r = form.querySelector('input[name="court"][value="' + ch.dataset.court + '"]');
+            if (current() !== r) { r.checked = true; preselect = ''; slotSelect.value = ''; fillSlots(); }
+            slotSelect.value = ch.dataset.slot;
+            summary();
+        });
+    });
+
+    function summary() {
+        var c = current(), slot = slotSelect.value;
+        var rate = c ? parseFloat(c.getAttribute('data-rate')) : null;
+        document.getElementById('sum-court').textContent = c ? c.getAttribute('data-name') : '—';
+        document.getElementById('sum-date').textContent = dateInput.value || '—';
+        document.getElementById('sum-time').textContent = slot || '—';
+        document.getElementById('sum-rate').textContent = rate !== null ? rate.toFixed(3) + ' BHD / hour' : '—';
+        document.getElementById('sum-total').textContent =
+            (rate !== null && slot) ? (rate * hours(slot)).toFixed(3) + ' BHD' : (rate !== null ? rate.toFixed(3) + ' BHD' : '—');
+        markChips();
+    }
+
+    radios.forEach(function (r) { r.addEventListener('change', function () { preselect = ''; slotSelect.value = ''; fillSlots(); summary(); }); });
+    dateInput.addEventListener('change', function () { fillSlots(); summary(); });
+    slotSelect.addEventListener('change', summary);
+    fillSlots(); summary();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'courts/base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Add New Court</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-primary w-100 mt-2">Add Court</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Existing Courts</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Court Name</th>
+                            <th>Sport</th>
+                            <th>Rate (BHD)</th>
+                            <th>Active</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for court in courts %}
+                        <tr>
+                            <td>{{ court.court_name }}</td>
+                            <td>{{ court.sport_type }}</td>
+                            <td>{{ court.hourly_rate }}</td>
+                            <td>{{ court.is_active|yesno:"Yes,No" }}</td>
+                            <td>
+                                <a href="{% url 'delete_court' court.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Delete this court?');">Delete</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center">No courts added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'courts/base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="row align-items-center py-4 mb-5 g-5">
+    <div class="col-lg-6">
+        <div class="d-inline-block px-3 py-1 rounded-pill mb-3" style="background: rgba(212, 247, 62, 0.12); border: 1px solid rgba(212, 247, 62, 0.3);">
+            <span class="text-lime fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 1px;">⚡ Instant Court Reservation</span>
+        </div>
+
+        <h1 class="display-4 fw-bolder text-white mb-3" style="line-height: 1.12; letter-spacing: -1px;">
+            Courts Built for Your<br>Next Personal Best
+        </h1>
+
+        <p class="text-slate mb-4" style="font-size: 1.02rem; line-height: 1.65; max-width: 500px;">
+            Premium padel, football, and basketball arenas across Bahrain for athletes and teams who demand real-time slot availability and zero booking conflicts.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-5">
+            <a href="{% url 'book_court' %}" class="btn btn-lime d-inline-flex align-items-center gap-2">
+                Book a Court <span>&rarr;</span>
+            </a>
+            <a href="#courts-section" class="btn btn-white-pill">
+                Explore Arenas
+            </a>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-4">
+                <div class="glass-card p-3">
+                    <h4 class="text-lime fw-extrabold mb-0">{{ courts|length }}</h4>
+                    <small class="text-slate text-uppercase fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.8px;">Active Courts</small>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="glass-card p-3">
+                    <h4 class="text-lime fw-extrabold mb-0">24/7</h4>
+                    <small class="text-slate text-uppercase fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.8px;">Instant Booking</small>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="glass-card p-3">
+                    <h4 class="text-lime fw-extrabold mb-0">100%</h4>
+                    <small class="text-slate text-uppercase fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.8px;">Verified Slots</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="position-relative overflow-hidden shadow-lg" style="border-radius: 24px; border: 1px solid rgba(255,255,255,0.12); height: 390px;">
+            <img src="{% static 'img.jpeg' %}"  
+                 alt="Stadium Pitch" 
+                 class="w-100 h-100" 
+                 style="object-fit: cover; filter: brightness(0.85);">
+            
+            <div class="position-absolute bottom-0 start-0 end-0 p-4 d-flex justify-content-between align-items-end" 
+                 style="background: linear-gradient(to top, rgba(10, 15, 24, 0.95) 15%, rgba(10, 15, 24, 0.4) 65%, transparent 100%); height: 55%;">
+                <div>
+                    <span class="text-lime text-uppercase fw-bold d-block mb-1" style="font-size: 0.72rem; letter-spacing: 1.2px;">Featured Arena</span>
+                    <h4 class="text-white fw-bold mb-0">Pro Championship Turf</h4>
+                </div>
+                <a href="{% url 'book_court' %}" class="btn btn-lime btn-sm px-3 py-2">
+                    Reserve Slot
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="courts-section" class="pt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <span class="text-lime text-uppercase fw-bold" style="font-size: 0.75rem; letter-spacing: 1px;">Live Availability</span>
+            <h2 class="fw-bold text-white mb-0">Available Sports Courts</h2>
+        </div>
+
+        <form method="get" class="d-flex gap-2">
+            <select name="sport" class="form-select">
+                <option value="">All Sports</option>
+                <option value="Padel" {% if selected_sport == 'Padel' %}selected{% endif %}>Padel</option>
+                <option value="Football" {% if selected_sport == 'Football' %}selected{% endif %}>Football</option>
+                <option value="Basketball" {% if selected_sport == 'Basketball' %}selected{% endif %}>Basketball</option>
+            </select>
+            <button type="submit" class="btn btn-lime px-4">Filter</button>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for court in courts %}
+        <div class="col-md-4">
+            <div class="glass-card h-100 p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge rounded-pill px-3 py-2" style="background: rgba(212, 247, 62, 0.15); color: #d4f73e; border: 1px solid rgba(212, 247, 62, 0.3);">
+                            {{ court.sport_type }}
+                        </span>
+                        <span class="text-lime fw-extrabold fs-5">{{ court.hourly_rate }} BHD<small class="text-slate fs-6 fw-normal">/hr</small></span>
+                    </div>
+
+                    <h4 class="fw-bold text-white mb-2">{{ court.court_name }}</h4>
+                    <p class="text-slate small mb-3">📍 {{ court.location }}</p>
+
+                    <div class="p-3 rounded-3 mb-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
+                        <p class="small text-slate mb-1"><strong class="text-white">Amenities:</strong> {{ court.amenities }}</p>
+                        <p class="small text-slate mb-0"><strong class="text-white">Slots:</strong> {{ court.available_slots }}</p>
+                    </div>
+                </div>
+
+                <a href="{% url 'book_specific_court' court.id %}" class="btn btn-lime w-100 mt-2">
+                    Book Now &rarr;
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="glass-card p-5 text-center">
+                <p class="text-slate mb-3">No active courts found yet.</p>
+                <a href="{% url 'manage_courts' %}" class="btn btn-lime">Add Your First Court</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+
+{% endblock %}
